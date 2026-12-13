@@ -1,0 +1,1 @@
+{"description":"HEXBOUND — Keeper of the Honey Maze: a hexagonal honeycomb maze game.","name":"hexbound-honey-maze","private":true,"scripts":{"dossier":"node main.ts","serve":"node serve.ts"},"type":"module"}

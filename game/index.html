@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEXBOUND — Keeper of the Honey Maze</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>HEXBOUND</h1>
+    <p>Keeper of the Honey Maze</p>
+  </div>
+  <div class="objective">
+    <h2 id="level-name">Comb I · First Honey</h2>
+    <p id="objective">Find the honey key · open the wax gate · reach the Hive Gate</p>
+  </div>
+  <div class="hud">
+    <div class="hud-box"><span>TIME</span><strong id="hud-time">0:00</strong></div>
+    <div class="hud-box"><span>MOVES</span><strong id="hud-moves">0</strong></div>
+    <div class="hud-box"><span>SCORE</span><strong id="hud-score" class="score">0</strong></div>
+  </div>
+</header>
+<main>
+  <section class="board-wrap">
+    <canvas id="board" width="872" height="656"></canvas>
+    <div id="overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <h2 id="overlay-title">THE HIVE GATE OPENS</h2>
+        <p id="overlay-line">Comb cleared</p>
+        <p id="overlay-stats">Time 0:00 · Moves 0 · Flowers 0/6</p>
+        <p id="overlay-score">Score 0</p>
+        <div id="overlay-stars" class="stars">★★★</div>
+        <p class="overlay-next">Press N or click Next comb for deeper honey.</p>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <section class="chart-card">
+      <div class="chart-head"><h3>KEEPER'S CHART</h3><span id="chart-pct">0% charted</span></div>
+      <canvas id="chart" width="336" height="252"></canvas>
+      <p class="chart-note">The chart inks itself as you walk.</p>
+    </section>
+    <section class="run-card">
+      <div class="run-head"><h3>THE RUN</h3><span id="par">par 46 moves · 1:18</span></div>
+      <div class="nectar-row"><span>Nectar</span><div class="nectar-bar"><div id="nectar-fill"></div></div></div>
+      <ul class="run-list">
+        <li><span class="ico key-ico"></span><span id="run-keys">Honey keys <b>0 held · 1 still hidden</b></span></li>
+        <li><span class="ico flower-ico"></span><span id="run-flowers">Pollen flowers <b>0 / 6 (+100 each)</b></span></li>
+        <li><span class="ico check-ico"></span><span id="run-checks">Flower checkpoints <b>0 / 1 (respawn points)</b></span></li>
+      </ul>
+      <p id="message" class="message">Follow the scent of honey, keeper.</p>
+      <p class="controls">Q W E / A S D walk six ways · click a cell to walk there<br>
+      H hint (−8 nectar) · R restart · Space pause · M mute</p>
+      <div class="buttons">
+        <button id="btn-hint" type="button">Hint</button>
+        <button id="btn-restart" type="button">Restart</button>
+        <button id="btn-next" type="button">Next comb</button>
+      </div>
+    </section>
+  </aside>
+</main>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
