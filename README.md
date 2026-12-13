@@ -35,6 +35,8 @@ node serve.ts        # http://localhost:8080
 | IV · Wasp Reach | 19×11 | 2 | 3 | wasps hunt when close |
 | V · The Deep Hive | 21×12 | 3 | 4 | three gates, no mercy |
 
-Pollen flowers hide in the dead ends (+100), nectar flasks refill your wings,
-checkpoint flowers become respawn points, and every comb is proven solvable by
-a state-space search over keys and gates before it ships.
+Pollen flowers hide in the dead ends (+100), nectar flasks refill your wings
+(+40), checkpoint flowers become respawn points (+50), honey keys score +150
+and opened wax gates +200 — the run panel breaks the HUD score down live so
+the total always adds up. Every comb is proven solvable by a state-space
+search over keys and gates before it ships.

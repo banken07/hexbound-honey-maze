@@ -5,31 +5,39 @@ const SQRT3 = Math.sqrt(3);
 // Edge (corner pair) facing each axial direction E, NE, NW, W, SW, SE.
 const EDGES = [[0, 1], [5, 0], [4, 5], [3, 4], [2, 3], [1, 2]];
 
-export function layout(comb, width, height, pad = 30) {
-  // Odd-r offset rectangle: odd rows shift half a hex right.
+export function layout(comb, width, height, pad = 18) {
+  // Odd-r offset rectangle: odd rows shift half a hex right. The comb is
+  // wider than the board is tall, so cells stretch vertically (capped) to
+  // fill the frame instead of leaving empty bands above and below.
   const spanQ = comb.W + 0.5;
   const spanR = 1.5 * (comb.H - 1) + 2;
-  const size = Math.min((width - pad * 2) / (SQRT3 * spanQ), (height - pad * 2) / spanR);
+  let size = (width - pad * 2) / (SQRT3 * spanQ);
+  let sizeY = Math.min(size * 1.38, (height - pad * 2) / spanR);
+  if (sizeY < size) { size = sizeY; }
   const boardW = SQRT3 * size * spanQ;
-  const boardH = size * spanR;
+  const boardH = sizeY * spanR;
   return {
     size,
+    sizeY,
     ox: (width - boardW) / 2 + (SQRT3 * size) / 2,
-    oy: (height - boardH) / 2 + size,
+    oy: (height - boardH) / 2 + sizeY,
   };
 }
 
 export function center(lay, q, r) {
   return {
     x: lay.ox + SQRT3 * lay.size * (q + 0.5 * (r & 1)),
-    y: lay.oy + 1.5 * lay.size * r,
+    y: lay.oy + 1.5 * lay.sizeY * r,
   };
 }
 
 function corner(lay, q, r, i, scale = 1) {
   const c = center(lay, q, r);
   const a = ((60 * i - 30) * Math.PI) / 180;
-  return { x: c.x + lay.size * scale * Math.cos(a), y: c.y + lay.size * scale * Math.sin(a) };
+  return {
+    x: c.x + lay.size * scale * Math.cos(a),
+    y: c.y + lay.sizeY * scale * Math.sin(a),
+  };
 }
 
 function hexPath(ctx, lay, q, r, scale = 1) {
@@ -84,6 +92,18 @@ function drawKey(ctx, x, y, s) {
 }
 
 function drawBee(ctx, x, y, s, t, facing = 1) {
+  // Keeper marker: pulsing white-gold ring + glow, so the player is found
+  // at a glance and never confused with a wasp.
+  const pulse = 1 + Math.sin(t * 5) * 0.07;
+  const glow = ctx.createRadialGradient(x, y, 2, x, y, s * 1.7);
+  glow.addColorStop(0, 'rgba(255,236,170,.75)');
+  glow.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, s * 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#fff6df'; ctx.lineWidth = Math.max(2.6, s * 0.13);
+  ctx.beginPath(); ctx.arc(x, y, s * 1.18 * pulse, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,201,60,.9)'; ctx.lineWidth = Math.max(1.6, s * 0.07);
+  ctx.beginPath(); ctx.arc(x, y, s * 1.34 * pulse, 0, Math.PI * 2); ctx.stroke();
   ctx.save();
   ctx.translate(x, y + Math.sin(t * 6) * s * 0.06);
   ctx.scale(facing, 1);
@@ -120,41 +140,58 @@ function drawBee(ctx, x, y, s, t, facing = 1) {
   ctx.beginPath(); ctx.arc(s * 0.46, -s * 0.18, s * 0.04, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#2a1c08'; ctx.lineWidth = s * 0.07; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(s * 0.42, s * 0.08, s * 0.2, 0.25, 1.65); ctx.stroke();
+  // Red keeper scarf + gold crown: the player's uniform.
+  ctx.fillStyle = '#d90429';
+  ctx.beginPath();
+  ctx.moveTo(s * 0.18, s * 0.34); ctx.lineTo(s * 0.52, s * 0.3);
+  ctx.lineTo(s * 0.3, s * 0.78); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#8f021c'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = '#ffd76a';
+  ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(s * 0.14, -s * 0.52);
+  ctx.lineTo(s * 0.2, -s * 0.86); ctx.lineTo(s * 0.38, -s * 0.62);
+  ctx.lineTo(s * 0.52, -s * 0.9); ctx.lineTo(s * 0.62, -s * 0.58);
+  ctx.lineTo(s * 0.78, -s * 0.8); ctx.lineTo(s * 0.76, -s * 0.44);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
 function drawWasp(ctx, x, y, s, t) {
   ctx.save();
   ctx.translate(x, y + Math.sin(t * 9 + 2) * s * 0.08);
-  ctx.fillStyle = 'rgba(255,230,200,.75)';
+  ctx.fillStyle = 'rgba(190,200,215,.55)';
   for (const side of [-1, 1]) {
     ctx.beginPath();
-    ctx.ellipse(-s * 0.1, -s * 0.5, s * 0.6, s * 0.2, side * -0.7, 0, Math.PI * 2);
+    ctx.ellipse(-s * 0.1, -s * 0.5, s * 0.68, s * 0.16, side * -0.85, 0, Math.PI * 2);
     ctx.fill();
   }
   const grad = ctx.createLinearGradient(0, -s * 0.5, 0, s * 0.5);
-  grad.addColorStop(0, '#ffb347'); grad.addColorStop(1, '#e85d04');
+  grad.addColorStop(0, '#8a3b12'); grad.addColorStop(0.55, '#5c2408'); grad.addColorStop(1, '#381503');
   ctx.fillStyle = grad;
   ctx.beginPath(); ctx.ellipse(0, 0, s * 0.85, s * 0.48, 0, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(60,20,0,.6)'; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.save();
   ctx.beginPath(); ctx.ellipse(0, 0, s * 0.85, s * 0.48, 0, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = '#241505';
+  ctx.fillStyle = '#e85d04';
   for (const dx of [-0.5, -0.12, 0.26]) {
-    ctx.beginPath(); ctx.ellipse(s * dx, 0, s * 0.15, s * 0.55, 0.18, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(s * dx, 0, s * 0.13, s * 0.55, 0.18, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
-  ctx.fillStyle = '#241505';
+  ctx.fillStyle = '#1c0d02';
   ctx.beginPath();
-  ctx.moveTo(-s * 0.85, -s * 0.12); ctx.lineTo(-s * 1.3, 0); ctx.lineTo(-s * 0.85, s * 0.12);
+  ctx.moveTo(-s * 0.85, -s * 0.13); ctx.lineTo(-s * 1.45, 0); ctx.lineTo(-s * 0.85, s * 0.13);
   ctx.closePath(); ctx.fill();
-  // angry eye
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(s * 0.48, -s * 0.1, s * 0.17, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#c1121f';
-  ctx.beginPath(); ctx.arc(s * 0.53, -s * 0.08, s * 0.09, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#241505'; ctx.lineWidth = s * 0.09; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 0.34); ctx.lineTo(s * 0.66, -s * 0.2); ctx.stroke();
+  // Two red eyes under an angry brow — never the keeper's friendly face.
+  for (const dx of [0.36, 0.62]) {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(s * dx, -s * 0.08, s * 0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d90429';
+    ctx.beginPath(); ctx.arc(s * (dx + 0.04), -s * 0.06, s * 0.085, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = '#1c0d02'; ctx.lineWidth = s * 0.11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(s * 0.22, -s * 0.36); ctx.lineTo(s * 0.78, -s * 0.18); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(s * 0.34, s * 0.3); ctx.lineTo(s * 0.66, s * 0.22); ctx.stroke();
   ctx.restore();
 }
 
@@ -244,24 +281,48 @@ export function drawBoard(ctx, state, t) {
       drawKey(ctx, c.x, c.y, s * 0.62);
     }
     if (cell.gate >= 0 && !state.openedGates.has(cell.gate)) {
-      hexPath(ctx, lay, cell.q, cell.r, 0.9);
-      ctx.fillStyle = 'rgba(146,90,16,.92)'; ctx.fill();
-      ctx.strokeStyle = '#5c3806'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.strokeStyle = '#3f2703'; ctx.lineWidth = Math.max(3, s * 0.14); ctx.lineCap = 'round';
-      for (const dx of [-0.42, 0, 0.42]) {
+      // Wax door: brown planks, a big gold keyhole, and a GATE label —
+      // reads as a locked door, never as a stray numeral.
+      const sy = lay.sizeY;
+      hexPath(ctx, lay, cell.q, cell.r, 0.92);
+      const door = ctx.createLinearGradient(c.x, c.y - sy, c.x, c.y + sy);
+      door.addColorStop(0, '#a86a1e'); door.addColorStop(1, '#6e4510');
+      ctx.fillStyle = door; ctx.fill();
+      ctx.strokeStyle = '#3f2703'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.save();
+      hexPath(ctx, lay, cell.q, cell.r, 0.92); ctx.clip();
+      ctx.strokeStyle = 'rgba(63,39,3,.85)';
+      ctx.lineWidth = Math.max(2.5, s * 0.1); ctx.lineCap = 'round';
+      for (const dx of [-0.46, -0.16, 0.16, 0.46]) {
         ctx.beginPath();
-        ctx.moveTo(c.x + dx * s, c.y - s * 0.62);
-        ctx.lineTo(c.x + dx * s, c.y + s * 0.62);
+        ctx.moveTo(c.x + dx * s, c.y - sy * 0.95);
+        ctx.lineTo(c.x + dx * s, c.y + sy * 0.95);
         ctx.stroke();
       }
-      // lock
+      ctx.strokeStyle = 'rgba(255,214,106,.5)';
+      ctx.lineWidth = Math.max(2, s * 0.07);
+      for (const dy of [-0.52, 0.52]) {
+        ctx.beginPath();
+        ctx.moveTo(c.x - s * 0.8, c.y + dy * sy);
+        ctx.lineTo(c.x + s * 0.8, c.y + dy * sy);
+        ctx.stroke();
+      }
+      ctx.restore();
+      // Gold keyhole plate.
       ctx.fillStyle = '#ffd76a';
-      ctx.beginPath(); ctx.roundRect(c.x - s * 0.24, c.y - s * 0.05, s * 0.48, s * 0.42, 5); ctx.fill();
-      ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.strokeStyle = '#ffd76a'; ctx.lineWidth = Math.max(2.5, s * 0.1);
-      ctx.beginPath(); ctx.arc(c.x, c.y - s * 0.05, s * 0.2, Math.PI, 0); ctx.stroke();
-      ctx.fillStyle = '#5c3806';
-      ctx.beginPath(); ctx.arc(c.x, c.y + s * 0.16, s * 0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(c.x, c.y - sy * 0.16, s * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3f2703';
+      ctx.beginPath(); ctx.arc(c.x, c.y - sy * 0.22, s * 0.13, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(c.x - s * 0.09, c.y - sy * 0.16);
+      ctx.lineTo(c.x + s * 0.09, c.y - sy * 0.16);
+      ctx.lineTo(c.x + s * 0.15, c.y + sy * 0.08);
+      ctx.lineTo(c.x - s * 0.15, c.y + sy * 0.08);
+      ctx.closePath(); ctx.fill();
+      ctx.font = `bold ${Math.max(9, Math.round(s * 0.42))}px Georgia, serif`;
+      ctx.fillStyle = '#ffe9b0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('GATE', c.x, c.y + sy * 0.42);
     }
   }
 
@@ -313,9 +374,9 @@ export function drawBoard(ctx, state, t) {
   // labels
   {
     const sc = center(lay, comb.start.q, comb.start.r);
-    pill(ctx, sc.x, sc.y + lay.size * 1.28, 'START', '#0d4a3e');
+    pill(ctx, sc.x, Math.min(height - 13, sc.y + lay.sizeY * 1.24), 'START', '#0d4a3e');
     const ec = center(lay, comb.exit.q, comb.exit.r);
-    pill(ctx, ec.x, ec.y - lay.size * 1.32, 'EXIT · HIVE GATE', '#7a4a00', '#ffe9b0');
+    pill(ctx, Math.min(width - 72, ec.x), Math.max(13, ec.y - lay.sizeY * 1.24), 'EXIT · HIVE GATE', '#7a4a00', '#ffe9b0');
   }
 
   // wasps then bee
@@ -324,14 +385,14 @@ export function drawBoard(ctx, state, t) {
     drawWasp(ctx, p.x, p.y, lay.size * 0.6, t);
   }
   const bp = state.beePos();
-  drawBee(ctx, bp.x, bp.y, lay.size * 0.66, t, state.facing);
+  drawBee(ctx, bp.x, bp.y, lay.size * 0.72, t, state.facing);
 }
 
 export function drawChart(ctx, state) {
   const { comb } = state;
   const width = ctx.canvas.width;
   const height = ctx.canvas.height;
-  const lay = layout(comb, width, height, 16);
+  const lay = layout(comb, width, height, 14);
   ctx.fillStyle = '#f3e2b8';
   ctx.fillRect(0, 0, width, height);
   ctx.strokeStyle = 'rgba(160,120,60,.28)';
@@ -346,11 +407,18 @@ export function drawChart(ctx, state) {
   }
   for (const cell of comb.cells.values()) {
     const k = keyOf(cell.q, cell.r);
-    if (!state.revealed.has(k)) continue;
+    const seen = state.revealed.has(k);
+    // Every cell is drawn: uncharted comb stays faint parchment, charted
+    // comb inks in cream — so the chart keeps the board's true rectangle
+    // shape instead of a slanted blob of only the revealed region.
     hexPath(ctx, lay, cell.q, cell.r, 0.96);
-    ctx.fillStyle = cell === comb.exit ? '#f5b921' : '#fff8e6';
+    ctx.fillStyle = !seen ? 'rgba(214,188,130,.34)'
+      : cell === comb.exit ? '#f5b921' : '#fff8e6';
     ctx.fill();
-    ctx.strokeStyle = '#38685c'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = seen ? '#38685c' : 'rgba(146,116,64,.5)';
+    ctx.lineWidth = seen ? 1.6 : 1;
+    ctx.stroke();
+    if (!seen) continue;
     if (cell.gate >= 0 && !state.openedGates.has(cell.gate)) {
       const c = center(lay, cell.q, cell.r);
       ctx.fillStyle = '#925a10';
@@ -375,8 +443,18 @@ export function drawChart(ctx, state) {
   }
   ctx.beginPath(); ctx.arc(ec.x, ec.y, lay.size * 0.42, 0, Math.PI * 2); ctx.fill();
   ctx.font = 'bold 11px Georgia, serif';
-  ctx.fillStyle = '#7a4a00'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText('HIVE GATE', Math.min(width - 4, ec.x + lay.size * 0.4), Math.max(10, ec.y - lay.size * 1.15));
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  // Label sits left of the sun on a parchment chip, fully inside the panel
+  // and never struck through by the comb lines beneath it.
+  const labelX = Math.max(64, ec.x - lay.size * 1.05);
+  const labelY = Math.max(10, ec.y - lay.sizeY * 0.55);
+  const labelW = ctx.measureText('HIVE GATE').width + 10;
+  ctx.fillStyle = 'rgba(243,226,184,.94)';
+  ctx.strokeStyle = 'rgba(146,90,16,.65)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(labelX - labelW, labelY - 8, labelW, 16, 8);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#7a4a00';
+  ctx.fillText('HIVE GATE', labelX - 5, labelY + 0.5);
   // start + bee
   const sc = center(lay, comb.start.q, comb.start.r);
   ctx.fillStyle = '#38685c';

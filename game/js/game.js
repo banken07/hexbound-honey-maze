@@ -99,6 +99,21 @@ class Game {
       `Pollen flowers <b>${this.takenFlowers.size} / ${this.comb.flowerTotal} (+100 each)</b>`;
     $('run-checks').innerHTML =
       `Flower checkpoints <b>${this.litCheckpoints.size} / ${level.checkpoints} (respawn points)</b>`;
+    // Score breakdown, so the HUD total always adds up in plain sight:
+    // keys +150, gates +200, flowers +100, nectar +40, checkpoints +50,
+    // and whatever remains is the clear bonus once the comb is cleared.
+    const parts = [
+      ['Keys', this.takenKeys.size * 150],
+      ['Gates', this.openedGates.size * 200],
+      ['Flowers', this.takenFlowers.size * 100],
+      ['Nectar', this.takenNectar.size * 40],
+      ['Checkpoints', this.litCheckpoints.size * 50],
+    ].filter(([, v]) => v > 0);
+    const counted = parts.reduce((sum, [, v]) => sum + v, 0);
+    if (this.score > counted) parts.push(['Clear bonus', this.score - counted]);
+    $('run-score').innerHTML = parts.length
+      ? `Score <b>${this.score}</b> = ` + parts.map(([n, v]) => `${n} +${v}`).join(' · ')
+      : 'Score <b>0</b> · keys +150 · gates +200 · flowers +100';
     $('chart-pct').textContent = `${this.chartPct()}% charted`;
   }
 
@@ -374,7 +389,9 @@ class Game {
     const route = this.comb.solution;
     const n = Math.min(steps, route.length - 1);
     for (let i = 1; i <= n; i++) {
-      this.seconds = Math.round(this.moves * 1.85);
+      // Clock for the step about to land, so a clear on the final step
+      // stamps the overlay with the same time the HUD ends on.
+      this.seconds = Math.round((this.moves + 1) * 1.85);
       const dir = this.comb.dirTo(this.bee, route[i]);
       if (dir < 0 || !this.tryMove(dir, true)) break;
     }
